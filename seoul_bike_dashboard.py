@@ -38,11 +38,6 @@ def _(pd):
 
 @app.cell
 def _(df):
-    df
-
-
-@app.cell
-def _(df):
     ## Clean column names
     df_clean = df.copy()
     _cleaned_cols = []
@@ -68,11 +63,6 @@ def _(df):
     ## Member A Task 2: Remove Dew_point_temperature, keep Temperature
     df_clean = df_clean.drop(columns=["Dew_point_temperature", "Functioning_Day"])
     return (df_clean,)
-
-
-@app.cell
-def _(df_clean):
-    df_clean
 
 
 @app.cell
@@ -122,21 +112,11 @@ def _(df_clean, np, pd):
         for _cat, _ref in reference_categories.items():
             if _col.startswith(f"{_cat}_"):
                 unit_or_ref[_col] = f"ref: {_cat} = {_ref}"
-    return df_encoded, reference_categories, unit_or_ref
+    return df_encoded, unit_or_ref
 
 
 @app.cell
-def _(df_encoded):
-    df_encoded
-
-
-@app.cell
-def _(reference_categories):
-    reference_categories
-
-
-@app.cell
-def _(df_encoded, mo, pd):
+def _(df_encoded, pd):
     ## Collect numeric columns explicitly (excluding raw Date and text columns)
     _num_cols = []
     for _col in df_encoded.columns:
@@ -162,15 +142,11 @@ def _(df_encoded, mo, pd):
         _r_td = corr_matrix.loc["Temperature", "Dew_point_temperature"]
         _dew_note = f"\n\n**Temperature vs. Dew_point_temperature correlation:** `{_r_td}`"
 
-    mo.vstack([
-        mo.md(f"### Linear Correlations with Rented_Bike_Count{_dew_note}"),
-        bike_corr_df,
-    ])
     return (corr_matrix,)
 
 
 @app.cell
-def _(corr_matrix, mo, pd):
+def _(corr_matrix, pd):
     ## Collect candidate predictor columns (all numeric columns except target and ID-like columns)
     _pred_cols = []
     for _col in corr_matrix.columns:
@@ -199,19 +175,11 @@ def _(corr_matrix, mo, pd):
         .reset_index(drop=True)
     )
 
-    mo.vstack([
-        mo.md("### Predictor Pairs with Strong Correlation (|r| >= 0.65)"),
-        collinear_pairs_df,
-    ])
-
-
-@app.cell
-def _():
     return
 
 
 @app.cell
-def _(df_encoded, mo, pd):
+def _(df_encoded, pd):
     _years = sorted(df_encoded["year"].unique().tolist())
     _year_rows = []
 
@@ -226,14 +194,7 @@ def _(df_encoded, mo, pd):
         })
 
     yearly_summary_df = pd.DataFrame(_year_rows)
-    mo.vstack([
-        mo.md("### Rented_Bike_Count Distribution by Year (Functioning Hours)"),
-        yearly_summary_df,
-    ])
 
-
-@app.cell
-def _():
     return
 
 
@@ -251,10 +212,6 @@ def _(df_encoded, mo):
         {c: mo.ui.checkbox(value=True, label=c) for c in _candidates}
     )
 
-    mo.vstack([
-        mo.md("### Choose the predictors"),
-        mo.hstack(list(predictor_checkboxes.elements.values()), wrap=True),
-    ])
     return (predictor_checkboxes,)
 
 
@@ -309,7 +266,6 @@ def _(df_encoded, mo, predictor_checkboxes, sm):
             kind="info",
         )
 
-    _banner
     return is_valid, model_results, selected
 
 
@@ -357,10 +313,8 @@ def _(df_encoded, is_valid, mo, model_results, np, pd, sm):
         ])
         _view = model_fit_df
 
-    mo.vstack([
-        mo.md("### Model Fit Comparison"),
-        _view,
-    ])
+
+    return
 
 
 @app.cell
@@ -410,10 +364,7 @@ def _(is_valid, mo, model_results, np, pd, unit_or_ref):
         coef_comparison_df = pd.DataFrame(_rows)
         _view = coef_comparison_df
 
-    mo.vstack([
-        mo.md("### Side-by-Side Coefficient & Effect-Size Table"),
-        _view,
-    ])
+
     return (coef_comparison_df,)
 
 
@@ -481,10 +432,8 @@ def _(alt, coef_comparison_df, is_valid, mo, pd):
 
         pct_change_charts_view = mo.hstack([_pois_bar, _nb_bar], gap="medium")
 
-    mo.vstack([
-        mo.md("### How Each Condition Shifts Hourly Rentals (% Change)"),
-        pct_change_charts_view,
-    ])
+
+    return
 
 
 @app.cell
@@ -536,11 +485,6 @@ def _(df_clean, df_encoded, is_valid, model_results, np, pd):
 
 
 @app.cell
-def _(residuals_df):
-    residuals_df
-
-
-@app.cell
 def _(mo):
     resid_group_dropdown = mo.ui.dropdown(
         options={
@@ -562,7 +506,6 @@ def _(mo):
         label="Residual metric",
     )
 
-    mo.hstack([resid_group_dropdown, resid_metric_dropdown], gap="medium")
     return resid_group_dropdown, resid_metric_dropdown
 
 
@@ -611,10 +554,8 @@ def _(
             )
         )
 
-    mo.vstack([
-        mo.md("### Where Are Residuals Widest?"),
-        resid_boxplot_view,
-    ])
+
+    return
 
 
 @app.cell
@@ -679,7 +620,6 @@ def _(is_valid, mo, np, pd, residuals_df):
             mo.ui.table(_table_df, selection=None),
         ])
 
-    worst_vs_peak_view
     return (worst_vs_peak_summary,)
 
 
@@ -741,21 +681,6 @@ def _(coef_comparison_df, is_valid, mo, pd, worst_vs_peak_summary):
             mo.md(_q2_md),
         ])
     return (q1_q2_summary_view,)
-
-
-@app.cell
-def _(q1_q2_summary_view):
-    q1_q2_summary_view
-
-
-@app.cell
-def _(mo):
-    mo.md("""
-    # Group 2 · Seoul Shared Bikes: Demand Drivers, Uncertainty & Spare-Bike Planning
-    **Members:** Eshal Subaida Nazar · Vrundavati Patel · Ko-Hsin Lo
-
-    *An interactive decision-support dashboard comparing **Poisson** and **Negative Binomial** hourly rental models for Seoul's Transport Department.*
-    """)
 
 
 @app.cell
@@ -890,13 +815,7 @@ def _(
             _sim_chart,
         ])
 
-    simulation_view
     return (sim_summary,)
-
-
-@app.cell
-def _():
-    return
 
 
 @app.cell
@@ -921,11 +840,6 @@ def _(is_valid, mo, sim_summary):
     """
         verdict_view = mo.md(_verdict_md)
 
-    verdict_view
-
-
-@app.cell
-def _():
     return
 
 
